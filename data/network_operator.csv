@@ -1,0 +1,53 @@
+operator_id,operator_name,apn_address,country_iso
+1,МТС,internet.mts.ru,RU
+2,МегаФон,internet,RU
+3,билайн,internet.beeline.ru,RU
+4,Т2 Мобайл,internet.tele2.ru,RU
+5,Волна Мобайл (Крым),internet.volnamobile.ru,RU
+6,Yota,internet.yota,RU
+7,СберМобайл,internet.sberbank-telekom.ru,RU
+8,Т-Мобайл,m.tinkoff,RU
+9,ВТБ Мобайл,internet.vtbmobile.ru,RU
+10,ГПБ Мобайл,internet.gpbmobile.ru,RU
+11,Ростелеком,internet.rtk.ru,RU
+12,Таттелеком (Летай),internet.letai.ru,RU
+13,Мотив (Екатеринбург-2000),inet.ycc.ru,RU
+14,Вайнах Телеком,internet.vainah.ru,RU
+15,Крымтелеком,internet.ktktelecom.ru,RU
+16,СевМобайл,internet.sevmobile.ru,RU
+17,Миранда-медиа,internet.miranda-media.ru,RU
+18,+7Телеком,internet.7telecom.ru,RU
+19,МегаФон IoT,iot.megafon.ru,RU
+20,МТС M2M,m2m.mts.ru,RU
+21,билайн Бизнес M2M,m2m.beeline.ru,RU
+22,Т2 M2M,m2m.tele2.ru,RU
+23,ЭР-Телеком (Дом.ру),b2b.domru.ru,RU
+24,ТрансТелеКом (ТТК),corp.ttk.ru,RU
+25,МГТС,mobile.mgts.ru,RU
+26,Акадо Телеком,corp.akado.ru,RU
+27,Интерсвязь,inet.is74.ru,RU
+28,Уфанет,corp.ufanet.ru,RU
+29,Башинформсвязь,inet.bashtel.ru,RU
+30,Сибсети,b2b.sibset.ru,RU
+31,Алло Инкогнито,internet.alloincognito.ru,RU
+32,Матрикс Мобайл,internet.matrixmobile.ru,RU
+33,Телетай,internet.teletie.ru,RU
+34,Сим-Сим,internet.simsim.ru,RU
+35,Скай Линк,skylink.lte,RU
+36,НСС (Нижегородская сотовая),internet.ncc.ru,RU
+37,Енисейтелеком,internet.etk.ru,RU
+38,Байкалвестком,internet.bwc.ru,RU
+39,АКОС (Дальний Восток),internet.akos.ru,RU
+40,СМАРТС,internet.smarts.ru,RU
+41,Астрахань GSM,internet.astgsm.ru,RU
+42,Волгоград GSM,internet.volgogsm.ru,RU
+43,Атлант Телеком,b2b.atlant.by,BY
+44,МТС Беларусь,mts,BY
+45,A1 Беларусь,internet.a1.by,BY
+46,life:) Беларусь,internet.life.com.by,BY
+47,Kcell Казахстан,internet,KZ
+48,Beeline Казахстан,internet.beeline.kz,KZ
+49,Tele2 Казахстан,internet.tele2.kz,KZ
+50,Алтел 4G,internet.altel.kz,KZ
+51,Ucell Узбекистан,internet,UZ
+52,Beeline Узбекистан,internet.beeline.uz,UZ

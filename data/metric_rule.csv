@@ -1,0 +1,53 @@
+rule_id,rule_code,metric_name,threshold_value,comparison_op,severity,description
+1,CPU_INFO_52,cpu_temp_c,52.00,>,INFO,Нагрев процессора выше 52 °C
+2,CPU_WARN_58,cpu_temp_c,58.00,>=,WARNING,Высокая температура процессора (>= 58 °C)
+3,CPU_CRIT_65,cpu_temp_c,65.00,>,CRITICAL,Перегрев процессора (> 65 °C)
+4,CPU_COLD_22,cpu_temp_c,22.00,<,INFO,Низкая температура терминала (< 22 °C)
+5,CPU_MIN_21,cpu_temp_c,21.00,<=,WARNING,Охлаждение ниже 21 °C
+6,RAM_INFO_70,ram_usage_pct,70.00,>,INFO,Загрузка ОЗУ больше 70 %
+7,RAM_WARN_82,ram_usage_pct,82.00,>=,WARNING,Высокая загрузка ОЗУ (>= 82 %)
+8,RAM_CRIT_92,ram_usage_pct,92.00,>=,CRITICAL,Нехватка оперативной памяти (>= 92 %)
+9,RAM_PEAK_96,ram_usage_pct,96.00,>,CRITICAL,Критическая загрузка памяти (> 96 %)
+10,RAM_ZERO_CHECK,ram_usage_pct,0.00,=,INFO,Нулевая загрузка ОЗУ (перезапуск агента)
+11,BAT_INFO_40,battery_pct,40.00,<,INFO,Заряд батареи ниже 40 %
+12,BAT_WARN_25,battery_pct,25.00,<=,WARNING,Низкий заряд батареи (<= 25 %)
+13,BAT_CRIT_15,battery_pct,15.00,<=,CRITICAL,Критический заряд батареи (<= 15 %)
+14,BAT_DRAIN_8,battery_pct,8.00,<,CRITICAL,Разряд батареи ниже 8 %
+15,BAT_OTA_BLK,battery_pct,30.00,<,WARNING,Недостаточно заряда для обновления прошивки (< 30 %)
+16,SIG_INFO_85,signal_dbm,-85.00,<,INFO,Ослабление сигнала (< -85 дБм)
+17,SIG_WARN_95,signal_dbm,-95.00,<=,WARNING,Слабый сигнал сети (<= -95 дБм)
+18,SIG_CRIT_103,signal_dbm,-103.00,<=,CRITICAL,Очень слабый сигнал (<= -103 дБм)
+19,ERR_INFO_2,reader_errors_count,2.00,>=,INFO,Ошибки считывателя карт (>= 2 шт.)
+20,ERR_WARN_5,reader_errors_count,5.00,>=,WARNING,Частые ошибки считывателя (>= 5 шт.)
+21,ERR_CRIT_10,reader_errors_count,10.00,>=,CRITICAL,Сбой считывателя карт (>= 10 шт.)
+22,ERR_SPIKE_20,reader_errors_count,20.00,>,CRITICAL,Массовые ошибки считывателя (> 20 шт.)
+23,UPTIME_ZERO,uptime_hours,0.00,=,INFO,Недавняя перезагрузка терминала (0 ч)
+24,UPTIME_LOW_12,uptime_hours,12.00,<,INFO,Малое время работы после включения (< 12 ч)
+25,UPTIME_HIGH_500,uptime_hours,500.00,>,INFO,Работа без перезагрузки больше 500 ч
+26,UPTIME_WARN_650,uptime_hours,650.00,>=,WARNING,Требуется плановая перезагрузка (>= 650 ч)
+27,UPTIME_CRIT_700,uptime_hours,700.00,>=,WARNING,Время работы без рестарта >= 700 ч
+28,TX_ZERO_DAY,daily_tx_count,0.00,=,WARNING,Нет транзакций за сутки (0 шт.)
+29,TX_LOW_15,daily_tx_count,15.00,<,INFO,Мало транзакций за сутки (< 15 шт.)
+30,TX_LOW_5,daily_tx_count,5.00,<=,WARNING,Почти нет транзакций за сутки (<= 5 шт.)
+31,TX_HIGH_320,daily_tx_count,320.00,>=,INFO,Повышенное число транзакций (>= 320 шт.)
+32,TX_SPIKE_400,daily_tx_count,400.00,>,WARNING,Высокая нагрузка по операциям (> 400 шт.)
+33,AMT_ZERO,daily_tx_amount_rub,0.00,=,WARNING,Нулевой суточный оборот (0 руб.)
+34,AMT_LOW_10K,daily_tx_amount_rub,10000.00,<,INFO,Низкий суточный оборот (< 10 000 руб.)
+35,AMT_HIGH_450K,daily_tx_amount_rub,450000.00,>=,INFO,Высокий суточный оборот (>= 450 000 руб.)
+36,AMT_WARN_600K,daily_tx_amount_rub,600000.00,>,WARNING,Аномальный суточный оборот (> 600 000 руб.)
+37,CPU_SUSTAIN_62,cpu_temp_c,62.00,>=,WARNING,Температура процессора >= 62 °C
+38,CPU_STRESS_60,cpu_temp_c,60.00,>,WARNING,Нагрев выше 60 °C
+39,RAM_STRESS_88,ram_usage_pct,88.00,>,WARNING,Загрузка памяти больше 88 %
+40,RAM_LIMIT_94,ram_usage_pct,94.00,>=,CRITICAL,Загрузка памяти >= 94 %
+41,BAT_NIGHT_20,battery_pct,20.00,<=,WARNING,Заряд АКБ не выше 20 %
+42,BAT_RESERVE_10,battery_pct,10.00,<=,CRITICAL,Заряд АКБ не выше 10 %
+43,SIG_FADE_98,signal_dbm,-98.00,<=,WARNING,Уровень сигнала <= -98 дБм
+44,SIG_EDGE_105,signal_dbm,-105.00,<,CRITICAL,Потеря сигнала (< -105 дБм)
+45,ERR_DAY_4,reader_errors_count,4.00,>=,WARNING,Ошибки ридера >= 4 шт.
+46,ERR_DAY_7,reader_errors_count,7.00,>=,CRITICAL,Ошибки ридера >= 7 шт.
+47,UPTIME_600,uptime_hours,600.00,>=,INFO,Работа без перезагрузки >= 600 ч
+48,TX_LOAD_350,daily_tx_count,350.00,>=,INFO,Больше 350 чеков за смену
+49,TX_PEAK_420,daily_tx_count,420.00,>,WARNING,Пиковая нагрузка (> 420 чеков)
+50,AMT_350K,daily_tx_amount_rub,350000.00,>,INFO,Оборот выше 350 000 руб.
+51,AMT_500K,daily_tx_amount_rub,500000.00,>=,WARNING,Оборот >= 500 000 руб.
+52,RAM_IDLE_5,ram_usage_pct,5.00,<=,INFO,Низкая загрузка ОЗУ в простое (<= 5 %)

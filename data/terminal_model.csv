@@ -1,0 +1,57 @@
+model_id,vendor_id,model_name,terminal_type,processor,has_battery
+1,1,PAX A920,SmartPOS Android,ARM Cortex-A7 Quad-core,true
+2,1,PAX S900,Мобильный POS (3G/4G),32-bit ARM11,true
+3,2,Move 2500,Беспроводной POS,Telium TETRA,true
+4,2,iCT250,Стационарный POS,Telium 2,false
+5,3,VX520,Стационарный POS,ARM11 400MHz,false
+6,4,Newpos 8210,Беспроводной POS GPRS/4G,32-bit Secure ARM,true
+7,5,Эвотор 5i,Смарт-терминал с эквайрингом,MediaTek Quad-core,true
+8,6,YARUS M2100,Мобильный терминал ККТ,ARM Cortex-M4,true
+9,1,PAX A920 Pro,SmartPOS Android,Qualcomm Cortex-A53,true
+10,1,PAX A910,SmartPOS Android,ARM Cortex-A7,true
+11,1,PAX D210,Беспроводной POS,32-bit ARM11,true
+12,1,PAX S800,Стационарный POS,32-bit ARM11,false
+13,1,PAX Q80,Стационарный POS,ARM Cortex-A7,false
+14,2,Move 3500,Беспроводной POS,Telium TETRA,true
+15,2,Move 5000,SmartPOS,Telium TETRA,true
+16,2,Desk 3200,Стационарный POS,Telium TETRA,false
+17,2,Desk 3500,Стационарный POS,Telium TETRA,false
+18,2,Lane 3000,ПИН-пад кассовый,Telium TETRA,false
+19,2,Axium DX8000,SmartPOS Android,Qualcomm Quad-core,true
+20,3,VX675,Беспроводной POS GPRS/3G,ARM11 400MHz,true
+21,3,VX680,Беспроводной POS,ARM11 400MHz,true
+22,3,V200c,Стационарный POS,ARM Cortex-A9,false
+23,3,V240m,Беспроводной POS 4G/Wi-Fi,ARM Cortex-A9,true
+24,3,T650p,SmartPOS Android,ARM Cortex-A53,true
+25,3,P400,ПИН-пад кассовый,ARM Cortex-A9,false
+26,4,Newpos N910,SmartPOS Android,ARM Cortex-A53,true
+27,4,Newpos 7210,Беспроводной POS,32-bit Secure ARM,true
+28,4,Newpos 9220,Стационарный POS,ARM Cortex-A7,false
+29,5,Эвотор 7.2,Смарт-терминал кассовый,MediaTek MT8321,false
+30,5,Эвотор 7.3,Смарт-терминал автономный,MediaTek MT8321,true
+31,5,Эвотор 10,Смарт-терминал планшетный,MediaTek Quad-core,true
+32,5,Эвотор Power,Смарт-терминал с эквайрингом,ARM Cortex-A53,false
+33,6,YARUS P2100,Стационарный ККТ с эквайрингом,ARM Cortex-M4,false
+34,6,YARUS C2100,Встраиваемый терминал,ARM Cortex-M4,false
+35,7,АТОЛ Sigma 7,Смарт-терминал с эквайрингом,MediaTek MT6580,true
+36,7,АТОЛ Sigma 8,Смарт-терминал торговый,MediaTek Quad-core,false
+37,7,АТОЛ 91Ф,Автономная ККТ,STM32F4,true
+38,8,ШТРИХ-СМАРТПОС-Ф,Смарт-терминал 3-в-1,ARM Cortex-A7,true
+39,9,Кассатка 7,Смарт-терминал с эквайрингом,ARM Cortex-A53,true
+40,10,AQSI 5Ф,Мобильный POS с ФН,MediaTek Quad-core,true
+41,10,AQSI 6Ф,Смарт-терминал с эквайрингом,ARM Cortex-A53,true
+42,11,Sunmi P2,SmartPOS Android,MediaTek MT6739,true
+43,11,Sunmi P2 Pro,SmartPOS Android,Qualcomm Snapdragon,true
+44,12,Urovo i9000S,SmartPOS Android,Qualcomm Cortex-A53,true
+45,12,Urovo i9100,SmartPOS Android,ARM Cortex-A53,true
+46,13,Centerm K9,SmartPOS Android,Qualcomm Quad-core,true
+47,14,Landi A8,SmartPOS Android,ARM Cortex-A7,true
+48,15,Nexgo N5,SmartPOS Android,Qualcomm Cortex-A7,true
+49,15,Nexgo N86,SmartPOS Android,ARM Cortex-A53,true
+50,16,Vega3000,Беспроводной POS,ARM Secure CPU,true
+51,17,Feitian F20,SmartPOS Android,Qualcomm Quad-core,true
+52,18,AISINO A90,SmartPOS Android,ARM Cortex-A53,true
+53,20,Newland N910,SmartPOS Android,ARM Cortex-A53,true
+54,20,Newland SP630,Беспроводной POS,32-bit Secure ARM,true
+55,22,WizarPOS Q2,SmartPOS Android,Qualcomm Quad-core,true
+56,27,Telpo TPS900,SmartPOS Android,Qualcomm Cortex-A7,true
