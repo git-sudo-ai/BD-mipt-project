@@ -29,10 +29,21 @@ ___
 - `base_part/`
   - `create_and_fill.sql` - создание схемы `terminal_monitoring`, 12 таблиц и заполнение их данными
   - `select_queries.sql` - 10 SELECT-запросов к БД (JOIN, подзапросы, CTE, оконные функции)
+- `advanced_part/`
+  - `indexes.sql` - индексы и проверка планов запросов
+  - `views.sql` - 6 представлений (обычные и материализованные)
+  - `procedures_and_functions.sql` - 3 функции и 2 процедуры
+  - `triggers.sql` - 4 триггера и их проверка
+  - `versioning.sql` - версионность таблицы терминалов (SCD 4)
 
 ## Запуск в PostgreSQL
 
 ```bash
 psql -d postgres -f base_part/create_and_fill.sql
 psql -d postgres -f base_part/select_queries.sql
+psql -d postgres -f advanced_part/indexes.sql
+psql -d postgres -f advanced_part/views.sql
+psql -d postgres -f advanced_part/procedures_and_functions.sql
+psql -d postgres -f advanced_part/triggers.sql
+psql -d postgres -f advanced_part/versioning.sql
 ```
