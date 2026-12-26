@@ -28,7 +28,7 @@ ___
   - `metric_alert.csv` (647 строк)
 - `base_part/`
   - `create_and_fill.sql` - создание схемы `terminal_monitoring`, 12 таблиц и заполнение их данными
-  - `select_queries.sql` - 10 SELECT-запросов к БД (JOIN, подзапросы, CTE, оконные функции)
+  - `select_queries.sql` - 15 SELECT-запросов к БД (JOIN, подзапросы, CTE, оконные функции)
 - `advanced_part/`
   - `indexes.sql` - индексы и проверка планов запросов
   - `views.sql` - 6 представлений (обычные и материализованные)
