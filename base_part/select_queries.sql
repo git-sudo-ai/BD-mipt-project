@@ -1,4 +1,16 @@
 -- 1. Статистика терминалов и суммарный оборот по городам и банкам
+WITH latest_mr AS (
+    SELECT
+        ts.terminal_id,
+        mr.daily_tx_amount_rub,
+        ROW_NUMBER() OVER (
+            PARTITION BY ts.terminal_id
+            ORDER BY ts.session_dttm DESC, mr.reading_id DESC
+        ) AS rn
+    FROM terminal_monitoring.telemetry_session ts
+    JOIN terminal_monitoring.metric_reading mr
+        ON mr.session_id = ts.session_id
+)
 SELECT
     c.city_name,
     ab.bank_name,
@@ -7,7 +19,7 @@ SELECT
     SUM(CASE WHEN pt.status IN ('WARNING', 'ERROR', 'OFFLINE') THEN 1 ELSE 0 END) AS problem_cnt,
     (100.0 * SUM(CASE WHEN pt.status IN ('WARNING', 'ERROR', 'OFFLINE') THEN 1 ELSE 0 END)
         / COUNT(pt.terminal_id))::NUMERIC(5, 2) AS problem_pct,
-    SUM(latest_mr.daily_tx_amount_rub)::NUMERIC(14, 2) AS total_latest_daily_rub
+    CASE WHEN SUM(lm.daily_tx_amount_rub) IS NULL THEN 0 ELSE SUM(lm.daily_tx_amount_rub) END::NUMERIC(14, 2) AS total_latest_daily_rub
 FROM terminal_monitoring.payment_terminal pt
 JOIN terminal_monitoring.merchant m
     ON m.merchant_id = pt.merchant_id
@@ -15,27 +27,21 @@ JOIN terminal_monitoring.city c
     ON c.city_id = m.city_id
 JOIN terminal_monitoring.acquire_bank ab
     ON ab.bank_id = pt.bank_id
-JOIN (
-    SELECT
-        ts.terminal_id,
-        mr.daily_tx_amount_rub
-    FROM terminal_monitoring.telemetry_session ts
-    JOIN terminal_monitoring.metric_reading mr
-        ON mr.session_id = ts.session_id
-    WHERE mr.reading_id = (
-        SELECT MAX(mr2.reading_id)
-        FROM terminal_monitoring.telemetry_session ts2
-        JOIN terminal_monitoring.metric_reading mr2
-            ON mr2.session_id = ts2.session_id
-        WHERE ts2.terminal_id = ts.terminal_id
-    )
-) latest_mr
-    ON latest_mr.terminal_id = pt.terminal_id
+LEFT JOIN latest_mr lm
+    ON lm.terminal_id = pt.terminal_id
+   AND lm.rn = 1
 GROUP BY c.city_name, ab.bank_name
 HAVING COUNT(pt.terminal_id) >= 2
 ORDER BY problem_pct DESC, total_latest_daily_rub DESC;
 
--- 2. Надежность каналов связи и операторов 
+-- 2. Надежность каналов связи и операторов
+WITH session_signal AS (
+    SELECT
+        session_id,
+        AVG(signal_dbm) AS avg_session_signal_dbm
+    FROM terminal_monitoring.metric_reading
+    GROUP BY session_id
+)
 SELECT
     ts.connection_type,
     CASE
@@ -47,12 +53,12 @@ SELECT
     (100.0 * SUM(CASE WHEN ts.session_status IN ('TIMEOUT', 'DROPPED') THEN 1 ELSE 0 END)
         / COUNT(ts.session_id))::NUMERIC(5, 2) AS fail_rate_pct,
     AVG(ts.duration_sec)::NUMERIC(10, 1) AS avg_duration_sec,
-    AVG(mr.signal_dbm)::NUMERIC(10, 1) AS avg_signal_dbm
+    AVG(ss.avg_session_signal_dbm)::NUMERIC(10, 1) AS avg_signal_dbm
 FROM terminal_monitoring.telemetry_session ts
 LEFT JOIN terminal_monitoring.network_operator no
     ON no.operator_id = ts.operator_id
-JOIN terminal_monitoring.metric_reading mr
-    ON mr.session_id = ts.session_id
+LEFT JOIN session_signal ss
+    ON ss.session_id = ts.session_id
 GROUP BY ts.connection_type, no.operator_name
 ORDER BY ts.connection_type, session_cnt DESC;
 
@@ -64,6 +70,7 @@ WITH ranked_readings AS (
         c.city_name,
         m.merchant_name,
         tm.model_name,
+        tm.has_battery,
         fv.min_battery_req_pct,
         ts.session_dttm,
         mr.cpu_temp_c,
@@ -95,8 +102,8 @@ SELECT
     city_name || ', ' || merchant_name AS location_info,
     session_dttm,
     cpu_temp_c,
-    battery_pct,
-    min_battery_req_pct,
+    CASE WHEN has_battery = TRUE THEN battery_pct ELSE NULL END AS battery_pct,
+    CASE WHEN has_battery = TRUE THEN min_battery_req_pct ELSE NULL END AS min_battery_req_pct,
     paper_roll_status,
     tapmer_status
 FROM ranked_readings
@@ -104,36 +111,51 @@ WHERE rn = 1
   AND (
       paper_roll_status = 'EMPTY'
       OR cpu_temp_c > 60
-      OR (battery_pct IS NOT NULL AND battery_pct < min_battery_req_pct)
+      OR (has_battery = TRUE AND battery_pct IS NOT NULL AND battery_pct < min_battery_req_pct)
       OR tapmer_status = 'TAMPERED'
   )
-ORDER BY cpu_temp_c DESC, battery_pct ASC;
+ORDER BY cpu_temp_c DESC, battery_pct ASC NULLS LAST;
 
 -- 4. Скачки температуры процессора и изменение заряда между соседними сеансами
-WITH session_dynamics AS (
+WITH session_readings AS (
     SELECT
         pt.terminal_id,
         pt.serial_number,
+        ts.session_id,
         ts.session_dttm,
-        mr.cpu_temp_c,
-        mr.battery_pct,
-        LAG(ts.session_dttm) OVER (
-            PARTITION BY pt.terminal_id
-            ORDER BY ts.session_dttm, mr.reading_id
-        ) AS prev_session_dttm,
-        LAG(mr.cpu_temp_c) OVER (
-            PARTITION BY pt.terminal_id
-            ORDER BY ts.session_dttm, mr.reading_id
-        ) AS prev_cpu_temp_c,
-        LAG(mr.battery_pct) OVER (
-            PARTITION BY pt.terminal_id
-            ORDER BY ts.session_dttm, mr.reading_id
-        ) AS prev_battery_pct
+        AVG(mr.cpu_temp_c)::NUMERIC(5, 2) AS cpu_temp_c,
+        AVG(CASE WHEN tm.has_battery = TRUE THEN mr.battery_pct ELSE NULL END)::NUMERIC(5, 1) AS battery_pct
     FROM terminal_monitoring.payment_terminal pt
+    JOIN terminal_monitoring.firmware_version fv
+        ON fv.firmware_id = pt.firmware_id
+    JOIN terminal_monitoring.terminal_model tm
+        ON tm.model_id = fv.model_id
     JOIN terminal_monitoring.telemetry_session ts
         ON ts.terminal_id = pt.terminal_id
     JOIN terminal_monitoring.metric_reading mr
         ON mr.session_id = ts.session_id
+    GROUP BY pt.terminal_id, pt.serial_number, ts.session_id, ts.session_dttm
+),
+session_dynamics AS (
+    SELECT
+        terminal_id,
+        serial_number,
+        session_dttm,
+        cpu_temp_c,
+        battery_pct,
+        LAG(session_dttm) OVER (
+            PARTITION BY terminal_id
+            ORDER BY session_dttm, session_id
+        ) AS prev_session_dttm,
+        LAG(cpu_temp_c) OVER (
+            PARTITION BY terminal_id
+            ORDER BY session_dttm, session_id
+        ) AS prev_cpu_temp_c,
+        LAG(battery_pct) OVER (
+            PARTITION BY terminal_id
+            ORDER BY session_dttm, session_id
+        ) AS prev_battery_pct
+    FROM session_readings
 )
 SELECT
     terminal_id,
@@ -146,7 +168,7 @@ SELECT
     (cpu_temp_c - prev_cpu_temp_c)::NUMERIC(6, 2) AS delta_temp_c,
     prev_battery_pct,
     battery_pct,
-    (battery_pct - prev_battery_pct) AS delta_battery_pct
+    (battery_pct - prev_battery_pct)::NUMERIC(6, 1) AS delta_battery_pct
 FROM session_dynamics
 WHERE prev_cpu_temp_c IS NOT NULL
   AND (cpu_temp_c - prev_cpu_temp_c) >= 4.0
@@ -195,25 +217,37 @@ WHERE readings_cnt >= 3
 ORDER BY (max_temp_c - min_temp_c) DESC, readings_cnt DESC
 LIMIT 25;
 
--- 6. Топ2 торговые точки в каждом городе по среднему обороту и доля в обороте города
-WITH merchant_stats AS (
+-- 6. Топ 2 точки в каждом городе по среднему обороту за день и доля в городе
+WITH daily_terminal_tx AS (
+    SELECT
+        ts.terminal_id,
+        ts.session_dttm::DATE AS tx_date,
+        mr.daily_tx_amount_rub,
+        ROW_NUMBER() OVER (
+            PARTITION BY ts.terminal_id, ts.session_dttm::DATE
+            ORDER BY ts.session_dttm DESC, mr.reading_id DESC
+        ) AS rn
+    FROM terminal_monitoring.telemetry_session ts
+    JOIN terminal_monitoring.metric_reading mr
+        ON mr.session_id = ts.session_id
+),
+merchant_stats AS (
     SELECT
         c.city_name,
         m.merchant_id,
         m.merchant_name,
         m.mcc_code,
-        COUNT(ts.session_id) AS session_cnt,
-        AVG(mr.daily_tx_amount_rub)::NUMERIC(14, 2) AS avg_session_tx_rub,
-        SUM(mr.daily_tx_amount_rub)::NUMERIC(14, 2) AS total_merchant_tx_rub
+        COUNT(dt.tx_date) AS terminal_days_cnt,
+        AVG(dt.daily_tx_amount_rub)::NUMERIC(14, 2) AS avg_daily_tx_rub,
+        SUM(dt.daily_tx_amount_rub)::NUMERIC(14, 2) AS total_merchant_tx_rub
     FROM terminal_monitoring.city c
     JOIN terminal_monitoring.merchant m
         ON m.city_id = c.city_id
     JOIN terminal_monitoring.payment_terminal pt
         ON pt.merchant_id = m.merchant_id
-    JOIN terminal_monitoring.telemetry_session ts
-        ON ts.terminal_id = pt.terminal_id
-    JOIN terminal_monitoring.metric_reading mr
-        ON mr.session_id = ts.session_id
+    JOIN daily_terminal_tx dt
+        ON dt.terminal_id = pt.terminal_id
+       AND dt.rn = 1
     GROUP BY c.city_name, m.merchant_id, m.merchant_name, m.mcc_code
 ),
 ranked_merchants AS (
@@ -222,12 +256,12 @@ ranked_merchants AS (
         merchant_id,
         merchant_name,
         mcc_code,
-        session_cnt,
-        avg_session_tx_rub,
+        terminal_days_cnt,
+        avg_daily_tx_rub,
         total_merchant_tx_rub,
         DENSE_RANK() OVER (
             PARTITION BY city_name
-            ORDER BY avg_session_tx_rub DESC
+            ORDER BY avg_daily_tx_rub DESC
         ) AS city_rank,
         CASE
             WHEN SUM(total_merchant_tx_rub) OVER (PARTITION BY city_name) > 0 THEN
@@ -242,8 +276,8 @@ SELECT
     city_rank,
     merchant_name,
     mcc_code,
-    session_cnt,
-    avg_session_tx_rub,
+    terminal_days_cnt,
+    avg_daily_tx_rub,
     total_merchant_tx_rub,
     city_share_pct
 FROM ranked_merchants
@@ -361,10 +395,10 @@ LEFT JOIN terminal_monitoring.metric_alert ma
 GROUP BY ru.rule_id, ru.rule_code, ru.metric_name, ru.severity
 ORDER BY frequency_rank, ru.rule_code;
 
--- 10. Динамика инцидентов по дням и скользящее среднее за 3 дня
+-- 10. Алерты по дням и среднее за 3 дня
 WITH daily_alerts AS (
     SELECT
-        DATE_TRUNC('day', ma.alert_dttm)::DATE AS alert_day,
+        ma.alert_dttm::DATE AS alert_day,
         SUM(CASE WHEN ru.severity = 'INFO' THEN 1 ELSE 0 END) AS info_cnt,
         SUM(CASE WHEN ru.severity = 'WARNING' THEN 1 ELSE 0 END) AS warning_cnt,
         SUM(CASE WHEN ru.severity = 'CRITICAL' THEN 1 ELSE 0 END) AS critical_cnt,
@@ -372,7 +406,22 @@ WITH daily_alerts AS (
     FROM terminal_monitoring.metric_alert ma
     JOIN terminal_monitoring.metric_rule ru
         ON ru.rule_id = ma.rule_id
-    GROUP BY DATE_TRUNC('day', ma.alert_dttm)::DATE
+    GROUP BY ma.alert_dttm::DATE
+),
+days AS (
+    SELECT
+        d::DATE AS alert_day,
+        CASE WHEN da.info_cnt IS NULL THEN 0 ELSE da.info_cnt END AS info_cnt,
+        CASE WHEN da.warning_cnt IS NULL THEN 0 ELSE da.warning_cnt END AS warning_cnt,
+        CASE WHEN da.critical_cnt IS NULL THEN 0 ELSE da.critical_cnt END AS critical_cnt,
+        CASE WHEN da.total_alerts IS NULL THEN 0 ELSE da.total_alerts END AS total_alerts
+    FROM generate_series(
+        (SELECT MIN(alert_dttm::DATE) FROM terminal_monitoring.metric_alert),
+        (SELECT MAX(alert_dttm::DATE) FROM terminal_monitoring.metric_alert),
+        INTERVAL '1 day'
+    ) AS d
+    LEFT JOIN daily_alerts da
+        ON da.alert_day = d::DATE
 )
 SELECT
     alert_day,
@@ -384,5 +433,130 @@ SELECT
         ORDER BY alert_day
         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
     ))::NUMERIC(10, 2) AS rolling_3day_avg_alerts
-FROM daily_alerts
+FROM days
 ORDER BY alert_day DESC;
+
+-- 11. Банки, сколько у них терминалов и открытых критических алертов
+WITH terminal_alerts AS (
+    SELECT
+        ts.terminal_id,
+        COUNT(ma.alert_id) AS open_critical_cnt
+    FROM terminal_monitoring.telemetry_session ts
+    JOIN terminal_monitoring.metric_reading mr
+        ON mr.session_id = ts.session_id
+    JOIN terminal_monitoring.metric_alert ma
+        ON ma.reading_id = mr.reading_id
+    JOIN terminal_monitoring.metric_rule ru
+        ON ru.rule_id = ma.rule_id
+    WHERE ma.is_resolved = FALSE
+      AND ru.severity = 'CRITICAL'
+    GROUP BY ts.terminal_id
+)
+SELECT
+    ab.bank_id,
+    ab.bank_name,
+    COUNT(pt.terminal_id) AS total_terminals,
+    SUM(CASE WHEN pt.status = 'ONLINE' THEN 1 ELSE 0 END) AS online_terminals,
+    CASE WHEN SUM(ta.open_critical_cnt) IS NULL THEN 0 ELSE SUM(ta.open_critical_cnt) END AS open_critical_alerts
+FROM terminal_monitoring.acquire_bank ab
+LEFT JOIN terminal_monitoring.payment_terminal pt
+    ON pt.bank_id = ab.bank_id
+LEFT JOIN terminal_alerts ta
+    ON ta.terminal_id = pt.terminal_id
+GROUP BY ab.bank_id, ab.bank_name
+ORDER BY open_critical_alerts DESC, total_terminals DESC, ab.bank_name;
+
+-- 12. Средний трафик и время сеансов по моделям и статусу
+SELECT
+    tm.model_name,
+    ts.session_status,
+    COUNT(ts.session_id) AS session_cnt,
+    AVG(ts.duration_sec)::NUMERIC(10, 1) AS avg_duration_sec,
+    AVG(ts.bytes_transferred)::NUMERIC(12, 1) AS avg_bytes_transferred
+FROM terminal_monitoring.terminal_model tm
+JOIN terminal_monitoring.firmware_version fv
+    ON fv.model_id = tm.model_id
+JOIN terminal_monitoring.payment_terminal pt
+    ON pt.firmware_id = fv.firmware_id
+JOIN terminal_monitoring.telemetry_session ts
+    ON ts.terminal_id = pt.terminal_id
+GROUP BY tm.model_name, ts.session_status
+HAVING COUNT(ts.session_id) >= 3
+ORDER BY tm.model_name, session_cnt DESC;
+
+-- 13. Операторы связи со сбоями выше среднего
+WITH mobile_sessions AS (
+    SELECT
+        no.operator_id,
+        no.operator_name,
+        ts.session_status
+    FROM terminal_monitoring.telemetry_session ts
+    JOIN terminal_monitoring.network_operator no
+        ON no.operator_id = ts.operator_id
+)
+SELECT
+    operator_name,
+    COUNT(*) AS session_cnt,
+    SUM(CASE WHEN session_status IN ('TIMEOUT', 'DROPPED') THEN 1 ELSE 0 END) AS failed_cnt,
+    (100.0 * SUM(CASE WHEN session_status IN ('TIMEOUT', 'DROPPED') THEN 1 ELSE 0 END)
+        / COUNT(*))::NUMERIC(5, 2) AS fail_rate_pct
+FROM mobile_sessions
+GROUP BY operator_id, operator_name
+HAVING (100.0 * SUM(CASE WHEN session_status IN ('TIMEOUT', 'DROPPED') THEN 1 ELSE 0 END)
+        / COUNT(*)) > (
+    SELECT 100.0 * SUM(CASE WHEN session_status IN ('TIMEOUT', 'DROPPED') THEN 1 ELSE 0 END)
+        / COUNT(*)
+    FROM mobile_sessions
+)
+ORDER BY fail_rate_pct DESC, session_cnt DESC;
+
+-- 14. Сколько всего алертов накопилось по дням и доля дня
+WITH daily_counts AS (
+    SELECT
+        d::DATE AS alert_day,
+        COUNT(ma.alert_id) AS alerts_cnt
+    FROM generate_series(
+        (SELECT MIN(alert_dttm::DATE) FROM terminal_monitoring.metric_alert),
+        (SELECT MAX(alert_dttm::DATE) FROM terminal_monitoring.metric_alert),
+        INTERVAL '1 day'
+    ) AS d
+    LEFT JOIN terminal_monitoring.metric_alert ma
+        ON ma.alert_dttm::DATE = d::DATE
+    GROUP BY d::DATE
+)
+SELECT
+    alert_day,
+    alerts_cnt,
+    SUM(alerts_cnt) OVER (ORDER BY alert_day) AS cumulative_alerts,
+    (100.0 * alerts_cnt / SUM(alerts_cnt) OVER ())::NUMERIC(5, 2) AS share_pct
+FROM daily_counts
+ORDER BY alert_day;
+
+-- 15. Терминалы без открытых алертов
+SELECT
+    pt.terminal_id,
+    pt.serial_number,
+    pt.status,
+    c.city_name,
+    m.merchant_name,
+    tm.model_name
+FROM terminal_monitoring.payment_terminal pt
+JOIN terminal_monitoring.merchant m
+    ON m.merchant_id = pt.merchant_id
+JOIN terminal_monitoring.city c
+    ON c.city_id = m.city_id
+JOIN terminal_monitoring.firmware_version fv
+    ON fv.firmware_id = pt.firmware_id
+JOIN terminal_monitoring.terminal_model tm
+    ON tm.model_id = fv.model_id
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM terminal_monitoring.telemetry_session ts
+    JOIN terminal_monitoring.metric_reading mr
+        ON mr.session_id = ts.session_id
+    JOIN terminal_monitoring.metric_alert ma
+        ON ma.reading_id = mr.reading_id
+    WHERE ts.terminal_id = pt.terminal_id
+      AND ma.is_resolved = FALSE
+)
+ORDER BY c.city_name, pt.terminal_id;

@@ -118,7 +118,14 @@ AS $$
                 WHERE ts.terminal_id = pt.terminal_id
                 ORDER BY ts.session_dttm DESC, mr.reading_id DESC
                 LIMIT 1
-            ) >= fv.min_battery_req_pct THEN TRUE
+            ) >= (
+                SELECT newer.min_battery_req_pct
+                FROM terminal_monitoring.firmware_version newer
+                WHERE newer.model_id = tm.model_id
+                  AND newer.release_date > fv.release_date
+                ORDER BY newer.release_date DESC
+                LIMIT 1
+            ) THEN TRUE
             ELSE FALSE
         END AS ready_for_ota
     FROM terminal_monitoring.payment_terminal pt
